@@ -4,6 +4,7 @@ try:
 except ImportError:
     CONFIG = None
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent"))
 import net, collect, win, remote, chan
 
 ARGS = {}
