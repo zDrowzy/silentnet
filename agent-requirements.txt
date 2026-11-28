@@ -1,0 +1,7 @@
+pyinstaller
+pycryptodome
+requests
+pillow
+mss
+websocket-client
+pywin32-ctypes

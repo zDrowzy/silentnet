@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Registry{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Registry</h1>
+  <p class="page-description">{{ v.host }}</p></div>
+<div class="toolbar mb-2">
+  <select class="form-select" id="hive" style="max-width:110px"><option>HKCU</option><option>HKLM</option></select>
+  <input class="form-input" id="sub" placeholder="Software\Microsoft\Windows" style="flex:1">
+  <button class="btn btn-primary btn-sm" onclick="rd()">Read</button></div>
+<div class="toolbar mb-2">
+  <input class="form-input" id="rv" placeholder="value" style="max-width:200px">
+  <input class="form-input" id="rdata" placeholder="data" style="flex:1">
+  <button class="btn btn-secondary btn-sm" onclick="wr()">Write</button></div>
+<div class="card"><table class="table"><thead><tr><th>Nombre</th><th>Valor</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+{% endblock %}
+{% block scripts %}<script>
+const VID = '{{ v.id }}';
+async function rpc(cmd, args) {
+  const r = await fetch('/dashboard/api/rpc/' + VID + '?cmd=' + cmd + '&args=' + encodeURIComponent(JSON.stringify(args || {})));
+  return r.json();
+}
+async function rd() {
+  const r = await rpc('reg_read', { hive: document.getElementById('hive').value, subkey: document.getElementById('sub').value });
+  let rows = [];
+  try { rows = JSON.parse(r.output); } catch (e) {
+    document.getElementById('tb').innerHTML = '<tr><td colspan="2">' + (r.output || '') + '</td></tr>'; return;
+  }
+  document.getElementById('tb').innerHTML = rows.map(x =>
+    '<tr><td class="text-mono">' + x.name + '</td><td class="text-mono" style="word-break:break-all">' + x.value + '</td></tr>'
+  ).join('');
+}
+async function wr() {
+  await rpc('reg_write', { hive: document.getElementById('hive').value, subkey: document.getElementById('sub').value,
+    value: document.getElementById('rv').value, data: document.getElementById('rdata').value });
+  rd();
+}
+</script>{% endblock %}

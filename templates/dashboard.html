@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block body %}
+<div class="page-header">
+  <h1 class="page-title">Dashboard</h1>
+  <p class="page-description">Overview of active operations</p>
+</div>
+<div class="grid grid-4">
+  <div class="stat-card"><div class="stat-label">Total Victims</div><div class="stat-value">{{ stats.v }}</div></div>
+  <div class="stat-card"><div class="stat-label">Active Connections</div><div class="stat-value">{{ stats.on }}</div><div class="stat-change positive">live</div></div>
+  <div class="stat-card"><div class="stat-label">Builds</div><div class="stat-value">{{ stats.b }}</div></div>
+  <div class="stat-card"><div class="stat-label">Files</div><div class="stat-value">{{ stats.f }}</div></div>
+</div>
+<div class="connections-card mt-3">
+  <div class="connections-header">
+    <span class="connections-title">Active Connections</span>
+    <span class="connections-count">{{ victims|length }} online</span>
+  </div>
+  <table class="connections-table">
+    <thead><tr><th>PC / User</th><th>IP</th><th>Env</th><th>Elevated</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for v in victims %}
+      <tr>
+        <td><div class="connection-pc">{{ v.host }}</div><div class="connection-user">{{ v.user }}</div></td>
+        <td><span class="connection-ip">{{ v.ip }}</span></td>
+        <td><span class="badge badge-info">{{ v.env }}</span></td>
+        <td><span class="connection-elevated {{ 'elevated-yes' if v.elevated else 'elevated-no' }}">{{ 'YES' if v.elevated else 'NO' }}</span></td>
+        <td><a class="action-btn" href="/dashboard/remote/{{ v.id }}">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty-state">
+        <div class="empty-state-title">Sin victimas todavia</div>
+        <div class="empty-state-desc">Genera un build, ejecuta el .exe y espera el beacon.</div>
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card mt-3">
+  <div class="card-header"><span class="card-title">Recent logs</span></div>
+  {% for l in logs %}
+    <div class="log-line {{ 'ok' if l.ok else 'err' }}"><time>{{ l.host or '?' }} - {{ l.type }}</time>{{ l.msg }}</div>
+  {% else %}<div class="empty-state"><div class="empty-state-title">Sin actividad</div></div>{% endfor %}
+</div>
+{% endblock %}

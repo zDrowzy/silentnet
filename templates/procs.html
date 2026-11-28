@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Processes{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Processes</h1>
+  <p class="page-description">{{ v.host }}</p></div>
+<div class="toolbar mb-2"><button class="btn btn-secondary btn-sm" onclick="load()">Refresh</button>
+  <input class="form-input" id="q" placeholder="filtrar" style="max-width:240px" oninput="flt()"></div>
+<div class="card"><table class="table"><thead><tr><th>PID</th><th>Nombre</th><th>Mem</th><th></th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+{% endblock %}
+{% block scripts %}<script>
+const VID = '{{ v.id }}';
+async function rpc(cmd, args) {
+  const r = await fetch('/dashboard/api/rpc/' + VID + '?cmd=' + cmd + '&args=' + encodeURIComponent(JSON.stringify(args || {})));
+  return r.json();
+}
+async function load() {
+  const r = await rpc('ps'); let rows = [];
+  try { rows = JSON.parse(r.output); } catch (e) {}
+  document.getElementById('tb').innerHTML = rows.map(p =>
+    '<tr><td class="text-mono">' + p.pid + '</td><td>' + p.name + '</td><td class="text-muted">' + p.mem + '</td>' +
+    '<td><button class="btn btn-danger btn-sm" onclick="rpc(\'kill_pid\',{pid:' + p.pid + '}).then(load)">kill</button></td></tr>'
+  ).join('');
+}
+function flt() {
+  const q = document.getElementById('q').value.toLowerCase();
+  document.querySelectorAll('#tb tr').forEach(t => t.style.display = t.textContent.toLowerCase().includes(q) ? '' : 'none');
+}
+load();
+</script>{% endblock %}

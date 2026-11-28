@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block title %}File manager{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">{{ v.host }}</h1>
+  <p class="page-description">File manager</p></div>
+<div class="toolbar mb-2">
+  <input class="form-input" id="path" placeholder="C:\Users" style="flex:1">
+  <button class="btn btn-secondary btn-sm" onclick="treeLoad(document.getElementById('path').value)">Go</button>
+</div>
+<div class="toolbar mb-2">
+  <input type="file" id="up" class="form-input" style="max-width:280px">
+  <button class="btn btn-primary btn-sm" onclick="upload()">Upload here</button>
+</div>
+<div class="tree" id="tree"></div>
+{% endblock %}
+{% block scripts %}<script>
+const VID = '{{ v.id }}';
+const $ = id => document.getElementById(id);
+async function rpc(cmd, args) {
+  const r = await fetch('/dashboard/api/rpc/' + VID + '?cmd=' + encodeURIComponent(cmd) +
+    '&args=' + encodeURIComponent(JSON.stringify(args || {})));
+  return r.json();
+}
+async function treeLoad(path) {
+  const r = await rpc('ls_json', { path });
+  let d; try { d = JSON.parse(r.output); } catch (e) { $('tree').textContent = r.output || 'error'; return; }
+  $('path').value = d.path;
+  let h = '';
+  if (d.parent && d.parent !== d.path) h += '<div class="tree-row dir" onclick="treeLoad(\'' + d.parent.replace(/\\/g, '\\\\') + '\')"><span class="nm">..</span></div>';
+  for (const it of d.items) {
+    const p = (d.path.endsWith('\\') ? d.path : d.path + '\\') + it.n;
+    const esc = p.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    h += it.d
+      ? '<div class="tree-row dir" onclick="treeLoad(\'' + esc + '\')"><span class="nm">' + it.n + '</span></div>'
+      : '<div class="tree-row"><span class="nm">' + it.n + '</span><span class="sz">' + (it.s / 1024).toFixed(1) + ' KB</span><button class="btn btn-secondary btn-sm" onclick="pull(\'' + esc + '\')">pull</button></div>';
+  }
+  $('tree').innerHTML = h || '<div class="tree-row">vacio</div>';
+}
+async function pull(path) {
+  const r = await (await fetch('/dashboard/fetch/' + VID, { method: 'POST',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) })).json();
+  if (r.ok) location.href = '/dashboard/files/' + r.fid; else alert(r.err || 'fallo');
+}
+async function upload() {
+  const f = $('up').files[0]; if (!f) return;
+  const fd = new FormData();
+  fd.append('path', $('path').value.replace(/\\$/, '') + '\\' + f.name);
+  fd.append('file', f);
+  const r = await (await fetch('/dashboard/push/' + VID, { method: 'POST', body: fd })).json();
+  alert(r.ok ? 'subido' : 'fallo'); treeLoad($('path').value);
+}
+treeLoad('');
+</script>{% endblock %}

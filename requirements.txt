@@ -1,0 +1,12 @@
+flask==3.0.3
+flask-session==0.8.0
+flask-sock==0.7.0
+simple-websocket==1.0.0
+werkzeug==3.0.3
+requests==2.32.3
+websocket-client==1.8.0
+pycryptodome==3.20.0
+pillow==10.4.0
+mss==9.0.1
+gunicorn==22.0.0
+# opcionales: opencv-python, sounddevice

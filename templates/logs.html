@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Logs{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Logs</h1>
+  <p class="page-description">Ultimos {{ logs|length }} eventos</p></div>
+<div class="card">
+{% for l in logs %}
+  <div class="log-line {{ 'ok' if l.ok else 'err' }}">
+    <time>{{ l.host or '?' }} - {{ l.type }} - {{ l.ts[11:19] }}</time>{{ l.msg }}</div>
+{% else %}
+  <div class="empty-state"><div class="empty-state-title">Sin logs</div></div>
+{% endfor %}
+</div>
+{% endblock %}

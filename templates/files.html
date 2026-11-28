@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Files{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Files</h1>
+  <p class="page-description">{{ files|length }} artefactos</p></div>
+{% if vid %}<p class="mb-2"><a class="btn btn-ghost btn-sm" href="/dashboard/files">Ver todos</a></p>{% endif %}
+<div class="card"><div class="table-container">
+  <table class="table">
+    <thead><tr><th>Host</th><th>Categoria</th><th>Nombre</th><th>Tamano</th><th></th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      <tr>
+        <td class="text-mono"><a href="/dashboard/files?v={{ f.victim_id }}">{{ f.host or '?' }}</a></td>
+        <td><span class="badge">{{ f.category }}</span></td>
+        <td class="text-mono" style="max-width:340px;word-break:break-all">{{ f.name }}</td>
+        <td class="text-muted">{{ (f.size / 1024)|round(1) }} KB</td>
+        <td><a class="btn btn-secondary btn-sm" href="/dashboard/files/{{ f.id }}">Download</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty-state"><div class="empty-state-title">Sin archivos</div></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% block title %}Builds{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Build Generator</h1>
+  <p class="page-description">Compila un .exe con tag y key propias</p></div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Configuracion</span></div>
+    <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="n" value="mc-default"></div>
+    <div class="form-group"><label class="form-label">Tag</label><input class="form-input" id="t" value="stl" maxlength="8"></div>
+    <div class="form-group"><label class="form-label">Entorno</label>
+      <select class="form-select" id="e">
+        <option>Fabric</option><option>Forge</option><option>DoubleClick</option><option>jre-embedded</option>
+      </select></div>
+    <div class="form-group"><label class="form-label">Modulos</label>
+      {% for m in ['system_info','screenshot','browser','firefox','discord','minecraft','wallets','browser_extensions','credentials','keywords','files'] %}
+        <label class="form-check mb-1"><input type="checkbox" class="mod" value="{{ m }}"
+          {% if m in ['system_info','screenshot','browser','discord','minecraft','wallets','credentials','keywords'] %}checked{% endif %}> {{ m }}</label>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary btn-full" onclick="gen()">Crear build</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Builds</span></div>
+    {% for b in builds %}
+      <div style="border-bottom:1px solid var(--border-color);padding:12px 0">
+        <div class="text-mono">{{ b.name }} <span class="badge badge-info">{{ b.env }}</span></div>
+        <div class="text-muted" style="font-size:12px;margin-bottom:8px">tag={{ b.tag }} - {{ b.created[:10] }}</div>
+        <div id="bx-{{ b.id }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          {% if b.exe_status == 'ready' %}
+            <a class="btn btn-primary btn-sm" href="/dashboard/builds/{{ b.id }}/exe">Descargar .exe</a>
+            <span class="badge badge-success">listo</span>
+          {% elif b.exe_status == 'running' %}
+            <span class="badge badge-info">compilando…</span>
+          {% elif b.exe_status == 'error' %}
+            <button class="btn btn-secondary btn-sm" onclick="compilar('{{ b.id }}')">Reintentar</button>
+            <span class="badge badge-danger" title="{{ b.exe_error or '' }}">error</span>
+          {% else %}
+            <button class="btn btn-primary btn-sm" onclick="compilar('{{ b.id }}')">Compilar .exe</button>
+          {% endif %}
+          <a class="btn btn-ghost btn-sm" href="/dashboard/builds/{{ b.id }}/download">fuente .zip</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state"><div class="empty-state-title">Sin builds</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+async function gen() {
+  const modules = [...document.querySelectorAll('.mod:checked')].map(c => c.value);
+  const r = await fetch('/dashboard/builds', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: n.value, tag: t.value, env: e.value, modules }) });
+  if (r.ok) location.reload();
+}
+async function compilar(bid) {
+  const box = document.getElementById('bx-' + bid);
+  box.innerHTML = '<span class="badge badge-info">compilando…</span>';
+  await fetch('/dashboard/builds/' + bid + '/compile', { method: 'POST' });
+  poll(bid);
+}
+function poll(bid) {
+  setTimeout(async () => {
+    const r = await (await fetch('/dashboard/builds/' + bid + '/exe/status')).json();
+    const box = document.getElementById('bx-' + bid);
+    if (!box) return;
+    if (r.status === 'ready') {
+      box.innerHTML = '<a class="btn btn-primary btn-sm" href="/dashboard/builds/' + bid +
+        '/exe">Descargar .exe</a> <span class="badge badge-success">' + (r.size || '') +
+        ' bytes</span> <a class="btn btn-ghost btn-sm" href="/dashboard/builds/' + bid + '/download">fuente .zip</a>';
+    } else if (r.status === 'error') {
+      box.innerHTML = '<button class="btn btn-secondary btn-sm" onclick="compilar(\'' + bid +
+        '\')">Reintentar</button> <span class="badge badge-danger">error</span>' +
+        '<pre style="width:100%;font-size:11px;white-space:pre-wrap;color:var(--danger)">' +
+        (r.error || '').replace(/</g, '<') + '</pre>';
+    } else {
+      poll(bid);
+    }
+  }, 3000);
+}
+</script>{% endblock %}

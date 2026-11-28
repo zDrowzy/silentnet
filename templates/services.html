@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Services{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Services</h1>
+  <p class="page-description">{{ v.host }}</p></div>
+<div class="toolbar mb-2"><button class="btn btn-secondary btn-sm" onclick="load()">Refresh</button></div>
+<div class="card"><table class="table"><thead><tr><th>Servicio</th><th>Estado</th><th></th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+{% endblock %}
+{% block scripts %}<script>
+const VID = '{{ v.id }}';
+async function rpc(cmd, args) {
+  const r = await fetch('/dashboard/api/rpc/' + VID + '?cmd=' + cmd + '&args=' + encodeURIComponent(JSON.stringify(args || {})));
+  return r.json();
+}
+async function load() {
+  const r = await rpc('svc_list'); let rows = [];
+  try { rows = JSON.parse(r.output); } catch (e) {}
+  document.getElementById('tb').innerHTML = rows.map(s =>
+    '<tr><td>' + (s.display || s.name) + '</td><td class="text-muted">' + (s.state || '?') + '</td>' +
+    '<td><button class="btn btn-secondary btn-sm" onclick="rpc(\'svc_start\',{name:\'' + s.name + '\'}).then(load)">start</button> ' +
+    '<button class="btn btn-danger btn-sm" onclick="rpc(\'svc_stop\',{name:\'' + s.name + '\'}).then(load)">stop</button></td></tr>'
+  ).join('');
+}
+load();
+</script>{% endblock %}

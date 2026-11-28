@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SilentNet - {% block title %}Panel{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/dashboard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{overflow:auto}
+.app-container{height:auto;min-height:100vh}
+.main-content{overflow:visible}
+.log-line{font-family:var(--font-mono);font-size:12px;padding:10px 14px;
+  border-left:3px solid var(--border-color);background:var(--bg-tertiary);
+  margin-bottom:8px;border-radius:0 6px 6px 0;color:var(--text-secondary);word-break:break-all}
+.log-line.ok{border-left-color:var(--success)}
+.log-line.err{border-left-color:var(--danger)}
+.log-line time{color:var(--text-muted);margin-right:10px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 14px;font-size:13px}
+.kv dt{color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.kv dd{font-family:var(--font-mono);word-break:break-all}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--border-color);margin-bottom:16px}
+.tab{padding:8px 14px;font-size:13px;cursor:pointer;border-radius:6px 6px 0 0;color:var(--text-muted)}
+.tab:hover{background:var(--bg-tertiary);color:var(--text-primary)}
+.tab.active{background:var(--bg-tertiary);color:var(--text-primary);box-shadow:inset 0 -2px 0 var(--accent)}
+.pane{display:none}.pane.active{display:block}
+#term{background:#05070a;border:1px solid var(--border-color);border-radius:8px;padding:12px;
+  font-family:var(--font-mono);font-size:12.5px;height:420px;overflow:auto;white-space:pre-wrap;
+  color:#9fe6b0;line-height:1.45}
+#screen{width:100%;border:1px solid var(--border-color);border-radius:8px;background:#000;display:block}
+.tree{font-family:var(--font-mono);font-size:12.5px;max-height:460px;overflow:auto;
+  border:1px solid var(--border-color);border-radius:8px}
+.tree-row{display:flex;gap:10px;padding:5px 10px;align-items:center;border-bottom:1px solid #14181f}
+.tree-row:hover{background:var(--bg-tertiary)}
+.tree-row .nm{flex:1;word-break:break-all}
+.tree-row .sz{color:var(--text-muted);font-size:11px}
+.tree-row.dir .nm{cursor:pointer;color:#7fd1ff}
+.badge-on{background:#12351f;color:#4ade80;border:1px solid #1f6b3a}
+.badge-off{background:#2a1216;color:#f87171;border:1px solid #7f1d1d}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<button class="sidebar-toggle" onclick="document.body.classList.toggle('sidebar-open')">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+</button>
+<div class="sidebar-backdrop" onclick="document.body.classList.remove('sidebar-open')"></div>
+<div class="app-container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <a href="/dashboard" class="sidebar-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2L3 6v6c0 5.2 3.8 9.4 9 10 5.2-.6 9-4.8 9-10V6l-9-4z"/><path d="M9 12l2 2 4-4"/>
+        </svg>
+        <span>SilentNet</span>
+      </a>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <a href="/dashboard" class="sidebar-link {% if request.path=='/dashboard' %}active{% endif %}">
+          <span class="sidebar-link-label">Dashboard</span></a>
+        <a href="/dashboard/victims" class="sidebar-link {% if request.path=='/dashboard/victims' %}active{% endif %}">
+          <span class="sidebar-link-label">All Victims</span></a>
+        <a href="/dashboard/files" class="sidebar-link {% if request.path=='/dashboard/files' %}active{% endif %}">
+          <span class="sidebar-link-label">Files</span></a>
+        <a href="/dashboard/logs" class="sidebar-link {% if request.path=='/dashboard/logs' %}active{% endif %}">
+          <span class="sidebar-link-label">Logs</span></a>
+      </div>
+      <div class="sidebar-section">
+        <span class="sidebar-section-title" style="padding:8px 12px;display:block">Builds</span>
+        <a href="/dashboard/builds" class="sidebar-link {% if request.path=='/dashboard/builds' %}active{% endif %}">
+          <span class="sidebar-link-label">Build Generator</span></a>
+      </div>
+      <div class="sidebar-section">
+        <span class="sidebar-section-title" style="padding:8px 12px;display:block">Settings</span>
+        <a href="/dashboard/settings" class="sidebar-link {% if request.path=='/dashboard/settings' %}active{% endif %}">
+          <span class="sidebar-link-label">Settings</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="/auth/logout" class="sidebar-user">
+        <div class="sidebar-user-avatar">ZD</div>
+        <div class="sidebar-user-name">{{ session.user }}</div>
+      </a>
+    </div>
+  </aside>
+  <main class="main-content">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="alert alert-{{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

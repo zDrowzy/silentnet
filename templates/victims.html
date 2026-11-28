@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Victims{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">All Victims</h1>
+  <p class="page-description">Historial completo de hosts</p></div>
+<div class="toolbar mb-2">
+  <input class="form-input" id="q" placeholder="Buscar host, usuario o IP" style="max-width:320px">
+</div>
+<div class="card"><div class="table-container">
+  <table class="table">
+    <thead><tr><th>Host</th><th>User</th><th>IP</th><th>OS</th><th>Env</th><th>Estado</th><th></th></tr></thead>
+    <tbody id="tb">
+    {% for v in victims %}
+      <tr data-k="{{ (v.host ~ ' ' ~ v.user ~ ' ' ~ v.ip)|lower }}">
+        <td class="text-mono">{{ v.host }}</td><td>{{ v.user }}</td>
+        <td class="text-mono">{{ v.ip }}</td>
+        <td class="text-muted" style="max-width:220px">{{ v.os }}</td>
+        <td><span class="badge badge-info">{{ v.env }}</span></td>
+        <td><span class="badge {{ 'badge-success' if alive(v) else 'badge-danger' }}">{{ 'online' if alive(v) else 'offline' }}</span></td>
+        <td><a class="btn btn-ghost btn-sm" href="/dashboard/remote/{{ v.id }}">Open</a>
+            <a class="btn btn-ghost btn-sm" href="/dashboard/files?v={{ v.id }}">Files</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7"><div class="empty-state"><div class="empty-state-title">Vacio</div></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('q').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('#tb tr').forEach(tr => {
+    tr.style.display = !q || (tr.dataset.k || '').includes(q) ? '' : 'none';
+  });
+});
+</script>{% endblock %}

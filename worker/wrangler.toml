@@ -1,0 +1,6 @@
+name = "silentnet-edge"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ORIGIN = "https://silentnet.onrender.com"

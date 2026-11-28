@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block title %}Tasks{% endblock %}
+{% block body %}
+<div class="page-header"><h1 class="page-title">Scheduled tasks</h1>
+  <p class="page-description">{{ v.host }}</p></div>
+<div class="toolbar mb-2"><button class="btn btn-secondary btn-sm" onclick="load()">Refresh</button></div>
+<div class="toolbar mb-2">
+  <input class="form-input" id="n" placeholder="nombre" style="max-width:180px">
+  <input class="form-input" id="c" placeholder="comando" style="flex:1">
+  <select class="form-select" id="s" style="max-width:130px"><option>ONLOGON</option><option>DAILY</option><option>ONIDLE</option></select>
+  <button class="btn btn-primary btn-sm" onclick="add()">Create</button></div>
+<div class="card"><table class="table"><thead><tr><th>Nombre</th><th>Proximo</th><th>Estado</th><th></th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+{% endblock %}
+{% block scripts %}<script>
+const VID = '{{ v.id }}';
+async function rpc(cmd, args) {
+  const r = await fetch('/dashboard/api/rpc/' + VID + '?cmd=' + cmd + '&args=' + encodeURIComponent(JSON.stringify(args || {})));
+  return r.json();
+}
+async function load() {
+  const r = await rpc('task_list'); let rows = [];
+  try { rows = JSON.parse(r.output); } catch (e) {}
+  document.getElementById('tb').innerHTML = rows.map(t =>
+    '<tr><td class="text-mono">' + t.name + '</td><td class="text-muted">' + (t.next || '') + '</td><td class="text-muted">' + (t.status || '') + '</td>' +
+    '<td><button class="btn btn-danger btn-sm" onclick="rpc(\'task_del\',{name:\'' + t.name + '\'}).then(load)">del</button></td></tr>'
+  ).join('');
+}
+async function add() {
+  await rpc('task_add', { name: document.getElementById('n').value, cmd: document.getElementById('c').value,
+    sched: document.getElementById('s').value });
+  load();
+}
+load();
+</script>{% endblock %}
