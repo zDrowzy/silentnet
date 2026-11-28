@@ -5,3 +5,4 @@ pillow
 mss
 websocket-client
 pywin32-ctypes
+pefile
